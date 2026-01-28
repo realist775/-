@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WoodCost Pro | 제조 원가 분석 솔루션</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Pretendard:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap"
+        rel="stylesheet">
+</head>
+
+<body class="light-mode">
+
+    <!-- PREMIUM HEADER -->
+    <header class="app-header">
+        <div class="app-header-inner">
+            <div class="app-brand">
+                <h1 class="brand-title">WoodCost Pro</h1>
+                <span class="brand-sub">제조 원가 분석 솔루션</span>
+            </div>
+            <nav class="app-nav">
+                <a href="#section-a" class="nav-item">원목/사이수 (A)</a>
+                <a href="#section-b" class="nav-item">BOM/개당 (B)</a>
+                <a href="#section-c" class="nav-item">전체 원가 (C)</a>
+                <a href="#section-d" class="nav-item">합성데크 (D)</a>
+            </nav>
+            <div class="header-actions">
+                <button id="themeToggle" class="icon-btn" aria-label="테마 변경">
+                    <span class="icon">🌙</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="saas-container">
+
+        <!-- Info Banner -->
+        <div class="banner-box fade-up">
+            <div class="banner-icon">ℹ️</div>
+            <div class="banner-content">
+                <div class="banner-title">사이(Saisu) 계산 기준</div>
+                <div class="banner-formula">T × W × L × 300 ÷ 1,000,000,000</div>
+                <div class="banner-desc">현장 공식 모드를 적용하여 실시간 산출 중입니다.</div>
+            </div>
+        </div>
+
+        <!-- SECTION A: Dimension & Loss -->
+        <section id="section-a" class="dash-section fade-up">
+            <div class="section-head">
+                <h2>A. 원목 재원 및 손실 분석</h2>
+                <div class="badge-pill">실시간</div>
+            </div>
+
+            <div class="split-layout">
+                <!-- Input Panel -->
+                <div class="panel input-panel">
+                    <h3 class="panel-title">기본 입력 (Raw Data)</h3>
+                    <div class="input-grid-2">
+                        <div class="saas-input-group">
+                            <label>원목 두께 (T)</label>
+                            <div class="input-wrap">
+                                <input type="text" id="woodThickness" inputmode="numeric" placeholder="0" required>
+                                <span class="unit">mm</span>
+                            </div>
+                        </div>
+                        <div class="saas-input-group">
+                            <label>원목 폭 (W)</label>
+                            <div class="input-wrap">
+                                <input type="text" id="woodWidth" inputmode="numeric" placeholder="0" required>
+                                <span class="unit">mm</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="saas-input-group">
+                        <label>원목 길이 (L)</label>
+                        <div class="input-wrap">
+                            <input type="text" id="woodLength" inputmode="numeric" placeholder="0" required>
+                            <span class="unit">mm</span>
+                        </div>
+                    </div>
+
+                    <div class="divider"></div>
+
+                    <!-- Reverse Calculation Toggle -->
+                    <div class="mode-toggle-area">
+                        <span class="label-sm">가격 모드</span>
+                        <div class="toggle-pill mode-select">
+                            <button class="t-btn active" id="btnModeTotal" data-mode="total">가격 입력</button>
+                            <button class="t-btn" id="btnModeUnit" data-mode="unit">단가 역계산</button>
+                        </div>
+                    </div>
+
+                    <!-- Price Input (Total) -->
+                    <div class="saas-input-group highlight" id="groupTotalPrice">
+                        <label>
+                            원목 전체 가격
+                            <span class="calc-badge hidden" id="badgeCalcPrice">계산됨</span>
+                        </label>
+                        <div class="input-wrap">
+                            <input type="text" id="woodPrice" inputmode="numeric" placeholder="0" class="bold-input">
+                            <span class="unit">원</span>
+                            <span class="lock-icon hidden">🔒</span>
+                        </div>
+                    </div>
+
+                    <!-- Unit Price Input (Reverse) -->
+                    <div class="saas-input-group highlight reverse-group disabled" id="groupUnitPrice">
+                        <div class="label-row">
+                            <label>사이당 단가</label>
+                            <div class="radio-options">
+                                <label><input type="radio" name="unitBase" value="eff" checked> 실질(Loss포함)</label>
+                                <label><input type="radio" name="unitBase" value="base"> 기본 (이론)</label>
+                            </div>
+                        </div>
+                        <div class="input-wrap clean-wrap" style="position:relative; z-index:10; overflow:visible;">
+                            <!-- NEW Clean Input Logic -->
+                            <input id="unitPriceSaisu" type="number" inputmode="numeric" min="0" step="1"
+                                placeholder="예: 5900" autocomplete="off" class="bold-input"
+                                style="pointer-events: auto !important; z-index: 20 !important; appearance: none;"
+                                readonly>
+                            <span class="unit" style="pointer-events: none;">원/사이</span>
+                        </div>
+                    </div>
+
+                    <div class="divider"></div>
+
+                    <div class="a-loss-controls">
+                        <!-- 1. Kerf -->
+                        <div class="loss-card">
+                            <label><span>🪚</span> Kerf (톱날)</label>
+                            <div class="control-box slider-row">
+                                <input type="range" id="kerfSlider" min="3" max="5" step="0.5" value="3">
+                                <span id="kerfDisplay" class="badge-pill">3mm</span>
+                            </div>
+                        </div>
+                        <!-- 2. Cuts -->
+                        <div class="loss-card">
+                            <label><span>✂️</span> Cuts (절단)</label>
+                            <input type="number" id="cutsInput" inputmode="numeric" value="0" min="0" max="100"
+                                class="control-box input-center">
+                        </div>
+                        <!-- 3. Waste -->
+                        <div class="loss-card">
+                            <label><span>🗑️</span> Waste (여유)</label>
+                            <div class="select-wrapper">
+                                <select id="wasteSelect" class="control-box custom-select">
+                                    <option value="0">0%</option>
+                                    <option value="3">3%</option>
+                                    <option value="5">5%</option>
+                                    <option value="7">7%</option>
+                                    <option value="10">10%</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Result Panel -->
+                <div class="panel result-panel">
+                    <h3 class="panel-title">분석 결과 (Analysis)</h3>
+                    <div class="result-grid">
+                        <div class="res-card base">
+                            <div class="card-label">기본 사이수 (Base)</div>
+                            <div class="card-value" id="valBaseSaisu">—</div>
+                            <div class="card-sub">손실 전 부피</div>
+                        </div>
+                        <div class="res-card base">
+                            <div class="card-label">기본 사이당 단가</div>
+                            <div class="card-value price" id="valBaseUnitPrice">—</div>
+                            <div class="card-sub">이론적 단가</div>
+                        </div>
+
+                        <div class="flow-arrow full-width">
+                            <span>▼ Kerf / Waste 손실 반영 (<span id="valLossLen">0</span>mm) ▼</span>
+                        </div>
+
+                        <div class="res-card eff active">
+                            <div class="card-label">유효 사이수 (Effective)</div>
+                            <div class="card-value action" id="valEffSaisu">—</div>
+                            <div class="card-sub">실제 사용 가능 부피</div>
+                        </div>
+                        <div class="res-card eff active">
+                            <div class="card-label">실질 사이당 단가</div>
+                            <div class="card-value price action" id="valEffUnitPrice">—</div>
+                            <div class="card-sub">유효 길이 <span id="valEffLen">0</span>mm 기준</div>
+                        </div>
+                    </div>
+                    <div id="calcWarning" class="alert-box error hidden">
+                        ⚠️ 절단 손실이 과도하여 유효 길이가 부족합니다.
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION B: BOM -->
+        <section id="section-b" class="dash-section fade-up delay-1">
+            <div class="section-head">
+                <h2>B. 제품 구성 & 개당 원가</h2>
+            </div>
+
+            <div class="step-container">
+                <div class="step-header-area">
+                    <div class="step-badge">STEP 01</div>
+                    <h3>부품 구성 (BOM)</h3>
+                    <button id="addPartBtn" class="btn-ghost">+ 부품 추가</button>
+                    <div class="mode-switch">
+                        <div class="toggle-pill">
+                            <button class="t-btn active" id="btnBomSimple" data-mode="simple">간단</button>
+                            <button class="t-btn" id="btnBomPrecision" data-mode="precision">정밀</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-card">
+                    <table class="saas-table" id="partsTable">
+                        <thead>
+                            <tr>
+                                <th width="40%">부품명</th>
+                                <th width="20%">길이(mm)</th>
+                                <th width="15%">수량</th>
+                                <th width="20%">목재비</th>
+                                <th width="5%"></th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                    <div id="emptyState" class="empty-placeholder">
+                        <span>📦</span>
+                        <p>부품을 추가하면 원가가 자동 계산됩니다.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="step-container">
+                <div class="step-header-area">
+                    <div class="step-badge">STEP 02</div>
+                    <h3>목재 사용량 요약</h3>
+                </div>
+                <div class="summary-card-grid">
+                    <div class="sum-item">
+                        <label>총 사용 길이</label>
+                        <div class="val"><span id="valProductTotalLen" class="count-up">0</span> mm</div>
+                    </div>
+                    <div class="sum-item">
+                        <label>적용 단가 (Loss포함)</label>
+                        <div class="val"><span id="valAppliedUnitPrice">0</span> 원/사이</div>
+                    </div>
+                    <div class="sum-item highlight">
+                        <label>순수 목재비</label>
+                        <div class="val cost"><span id="valProductWoodCost" class="count-up">0</span> 원</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION C: Manufacturing -->
+        <section id="section-c" class="dash-section fade-up delay-2">
+            <div class="section-head">
+                <h2>C. 제조 전체 원가 (Final Cost)</h2>
+            </div>
+
+            <div class="cost-module-grid">
+                <!-- 1. Proc -->
+                <div class="cost-module proc">
+                    <div class="mod-head"><span>🪚</span> 일반 가공비</div>
+                    <div class="mod-body">
+                        <div class="field-row">
+                            <label>시간(분)</label> <input type="text" id="procTime" class="mod-input" placeholder="0">
+                        </div>
+                        <div class="field-row">
+                            <label>분당(원)</label> <input type="text" id="procRate" class="mod-input" placeholder="500">
+                        </div>
+                        <div class="mod-foot">합계 <span id="sumProc">0</span>원</div>
+                    </div>
+                </div>
+                <!-- 2. Drill -->
+                <div class="cost-module proc">
+                    <div class="mod-head"><span>🔩</span> 타공비</div>
+                    <div class="mod-body">
+                        <div class="field-row">
+                            <label>개수</label> <input type="text" id="drillCount" class="mod-input" placeholder="0">
+                        </div>
+                        <div class="field-row">
+                            <label>단가(원)</label> <input type="text" id="drillRate" class="mod-input" placeholder="100">
+                        </div>
+                        <div class="mod-foot">합계 <span id="sumDrill">0</span>원</div>
+                    </div>
+                </div>
+                <!-- 3. Treat -->
+                <div class="cost-module treat">
+                    <div class="mod-head"><span>✨</span> 마감/방부</div>
+                    <div class="mod-body">
+                        <div class="field-row">
+                            <label>개당(원)</label> <input type="text" id="treatRate" class="mod-input" placeholder="500">
+                        </div>
+                        <div class="check-row">
+                            <input type="checkbox" id="checkTreat"> <label for="checkTreat">적용</label>
+                        </div>
+                        <div class="mod-foot">합계 <span id="sumTreat">0</span>원</div>
+                    </div>
+                </div>
+                <!-- 4. Nonslip -->
+                <div class="cost-module treat">
+                    <div class="mod-head"><span>🛡️</span> 논슬립</div>
+                    <div class="mod-body">
+                        <div class="field-row">
+                            <label>개당(원)</label> <input type="text" id="nonslipRate" class="mod-input"
+                                placeholder="800">
+                        </div>
+                        <div class="check-row">
+                            <input type="checkbox" id="checkNonslip"> <label for="checkNonslip">적용</label>
+                        </div>
+                        <div class="mod-foot">합계 <span id="sumNonslip">0</span>원</div>
+                    </div>
+                </div>
+                <!-- 5. Labor -->
+                <div class="cost-module labor">
+                    <div class="mod-head"><span>👷</span> 인건비</div>
+                    <div class="mod-body">
+                        <div class="field-row">
+                            <label>인원(명)</label> <input type="text" id="laborCount" class="mod-input" value="1">
+                        </div>
+                        <div class="field-row">
+                            <label>시간(분)</label> <input type="text" id="laborTime" class="mod-input" placeholder="0">
+                        </div>
+                        <div class="field-row">
+                            <label>시급(원)</label> <input type="text" id="laborRate" class="mod-input" placeholder="0">
+                        </div>
+                        <div class="mod-foot">합계 <span id="sumLabor">0</span>원</div>
+                    </div>
+                </div>
+                <!-- 6. Indirect -->
+                <div class="cost-module etc">
+                    <div class="mod-head"><span>🏢</span> 간접비</div>
+                    <div class="mod-body">
+                        <div class="field-row">
+                            <label>배분액</label> <input type="text" id="overheadCost" class="mod-input" placeholder="0">
+                        </div>
+                        <div class="mod-foot">합계 <span id="sumOverhead">0</span>원</div>
+                    </div>
+                </div>
+                <!-- 7. Pack -->
+                <div class="cost-module etc">
+                    <div class="mod-head"><span>📦</span> 포장/출고</div>
+                    <div class="mod-body">
+                        <div class="field-row">
+                            <label>자재비</label> <input type="text" id="packMat" class="mod-input" placeholder="0">
+                        </div>
+                        <div class="field-row">
+                            <label>배송비</label> <input type="text" id="packShip" class="mod-input" placeholder="0">
+                        </div>
+                        <div class="mod-foot">합계 <span id="sumPack">0</span>원</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Total Analysis -->
+            <div class="final-dashboard-card" id="section-total">
+                <div class="dash-header">
+                    <h3>제품 1개당 제조 원가 (Total Production Cost)</h3>
+                </div>
+                <div class="dash-body">
+                    <div class="hero-metric">
+                        <div class="val-group">
+                            <span class="currency">₩</span>
+                            <span id="finalTotalCost" class="big-num">0</span>
+                        </div>
+                    </div>
+                    <div class="mini-charts">
+                        <div class="chart-row">
+                            <span class="c-lbl">목재비</span>
+                            <div class="bar-track">
+                                <div class="bar-fill wood" style="width:0%"></div>
+                            </div>
+                            <span class="c-val" id="resWood">0</span>
+                        </div>
+                        <div class="chart-row">
+                            <span class="c-lbl">가공비</span>
+                            <div class="bar-track">
+                                <div class="bar-fill proc" style="width:0%"></div>
+                            </div>
+                            <span class="c-val" id="resProc">0</span>
+                        </div>
+                        <div class="chart-row">
+                            <span class="c-lbl">인건비</span>
+                            <div class="bar-track">
+                                <div class="bar-fill labor" style="width:0%"></div>
+                            </div>
+                            <span class="c-val" id="resLabor">0</span>
+                        </div>
+                        <div class="chart-row">
+                            <span class="c-lbl">기타</span>
+                            <div class="bar-track">
+                                <div class="bar-fill etc" style="width:0%"></div>
+                            </div>
+                            <span class="c-val" id="resEtc">0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION D: Composite Decking -->
+        <section id="section-d" class="dash-section fade-up delay-2">
+            <div class="section-head">
+                <h2>D. 합성데크 시공 수량 & 부자재</h2>
+                <div class="badge-pill">시공 원가</div>
+            </div>
+
+            <!-- Forced 50:50 Layout -->
+            <div class="deck-layout">
+                <!-- Left Column -->
+                <div class="deck-col deck-left">
+                    <div class="panel input-panel">
+                        <h3 class="panel-title">데크 시공 조건</h3>
+
+                        <div class="saas-input-group highlight">
+                            <div class="toggle-pill mode-select small" style="margin-left:auto; margin-bottom:0.5rem;">
+                                <button class="t-btn active" id="btnAreaPyung" data-unit="pyung">평</button>
+                                <button class="t-btn" id="btnAreaM2" data-unit="m2">m²</button>
+                            </div>
+                            <label>시공 면적</label>
+                            <div class="input-wrap">
+                                <input type="text" id="deckArea" inputmode="numeric" placeholder="20"
+                                    class="bold-input">
+                                <span class="unit" id="deckAreaUnit">평</span>
+                            </div>
+                            <div class="sub-calc-text" id="deckAreaM2Display"
+                                style="text-align: right; color: var(--c-text-sub); font-size: 0.8rem;">(0 m²)</div>
+                        </div>
+
+                        <div class="saas-input-group">
+                            <label>합성데크 규격</label>
+                            <select id="deckSpec" class="saas-select">
+                                <option value="20|140|2400">20T × 140 × 2400mm</option>
+                                <option value="20|140|3000">20T × 140 × 3000mm</option>
+                                <option value="25|150|2400" selected>25T × 150 × 2400mm (표준)</option>
+                                <option value="25|150|3000">25T × 150 × 3000mm</option>
+                            </select>
+                        </div>
+
+                        <div class="control-group">
+                            <label>로스율 (절단 손실)</label>
+                            <div class="slider-wrap">
+                                <input type="range" id="deckLoss" min="5" max="10" step="1" value="7">
+                                <span id="deckLossDisplay" class="val-badge">7%</span>
+                            </div>
+                        </div>
+
+                        <div class="divider"></div>
+
+                        <h3 class="panel-title">하지 구조 (장선)</h3>
+                        <div class="saas-input-group">
+                            <div class="label-row" style="display:flex; justify-content:space-between;">
+                                <label>장선 간격</label>
+                                <div class="radio-options">
+                                    <label class="tooltip" data-tip="300mm: 부자재 증가"><input type="radio"
+                                            name="joistSpace" value="300"> @300</label>
+                                    <label class="tooltip" data-tip="400mm: 일반 보행"><input type="radio" name="joistSpace"
+                                            value="400" checked> @400</label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="saas-input-group">
+                            <label class="tooltip" data-tip="장선 수량 계산의 기준이 되는 폭">시공 폭 (장선 직각방향)</label>
+                            <div class="input-wrap">
+                                <input type="text" id="deckWidthVal" placeholder="자동 (면적 기반)"
+                                    style="color:var(--c-primary);">
+                                <span class="unit">m</span>
+                            </div>
+                        </div>
+
+                        <div class="divider"></div>
+
+                        <h3 class="panel-title">자재 단가 (VAT 별도)</h3>
+                        <div class="price-input-container">
+                            <!-- Deck -->
+                            <div class="p-card highlight">
+                                <div class="p-head"><span class="p-icon">🟫</span><span class="p-label">합성데크</span>
+                                </div>
+                                <div class="p-body">
+                                    <input type="text" id="priceDeck" placeholder="0"><span class="p-unit">원/장</span>
+                                </div>
+                            </div>
+                            <!-- Mid Clip -->
+                            <div class="p-card">
+                                <div class="p-head"><span class="p-icon">🔩</span><span class="p-label">미들클립</span>
+                                </div>
+                                <div class="p-body">
+                                    <input type="text" id="priceClipMid" placeholder="200"><span
+                                        class="p-unit">원/개</span>
+                                </div>
+                            </div>
+                            <!-- Start Clip -->
+                            <div class="p-card">
+                                <div class="p-head"><span class="p-icon">▶</span><span class="p-label">스타트클립</span>
+                                </div>
+                                <div class="p-body">
+                                    <input type="text" id="priceClipStart" placeholder="500"><span
+                                        class="p-unit">원/개</span>
+                                </div>
+                            </div>
+                            <!-- Foam -->
+                            <div class="p-card sm">
+                                <div class="p-head"><span class="p-icon">🧴</span><span class="p-label">메지폼</span></div>
+                                <div class="p-body">
+                                    <input type="text" id="priceFoam" placeholder="5000"><span class="p-unit">원/통</span>
+                                </div>
+                            </div>
+                            <!-- Screw -->
+                            <div class="p-card sm">
+                                <div class="p-head"><span class="p-icon">📦</span><span class="p-label">스텐피스</span>
+                                </div>
+                                <div class="p-body">
+                                    <input type="text" id="priceScrew" placeholder="15000"><span
+                                        class="p-unit">원/박스</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column -->
+                <div class="deck-col deck-right">
+                    <div class="panel result-panel">
+                        <h3 class="panel-title">자재 산출 & 견적서</h3>
+
+                        <div class="deck-qty-card">
+                            <div class="d-head"><span class="icon">🪵</span> 데크 필요 수량</div>
+                            <div class="d-body">
+                                <div class="main-qty">
+                                    <span id="resDeckQty" class="huge-num count-up">0</span> <span class="unit">장</span>
+                                </div>
+                                <div class="sub-qty-row">
+                                    <div>최소 <span id="resDeckMin">0</span></div>
+                                    <span class="sep">|</span>
+                                    <div>안전 <span id="resDeckSafe" class="font-bold">0</span></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="spec-info-card">
+                            <div class="si-icon">🏗️</div>
+                            <div class="si-content">
+                                <div class="si-title">예상 장선 수량 (아연도각관)</div>
+                                <div class="si-val"><span id="resJoistCount" class="count-up">0</span> 본 (3m 기준)</div>
+                                <div class="si-desc">시공 폭 <span id="resWidthRef">0</span>m 기준</div>
+                            </div>
+                        </div>
+
+                        <div class="acc-list-card">
+                            <h4 style="display:flex; justify-content:space-between; align-items:center;">
+                                부자재 산출 (자동)
+                                <span class="badge-pill" style="font-size:0.7rem; background:#fee2e2; color:#ef4444;">현장
+                                    기준 보정 적용</span>
+                            </h4>
+                            <div class="acc-row">
+                                <div class="acc-info">
+                                    <span class="acc-name">미들클립 (Main)</span>
+                                    <span class="acc-sub tooltip" data-tip="현장 시공 기준으로 과다 산출을 방지하기 위해 보정 계수(50%) 적용">
+                                        ⓘ 보정됨
+                                    </span>
+                                </div>
+                                <div class="acc-val-group"><span class="acc-val highlight" id="resClipMid">0</span><span
+                                        class="unit-xs">개</span></div>
+                            </div>
+                            <div class="acc-row">
+                                <div class="acc-info"><span class="acc-name">스타트클립</span><span class="acc-sub">Start/End
+                                        (Joist × 2)</span></div>
+                                <div class="acc-val-group"><span class="acc-val" id="resClipStart">0</span><span
+                                        class="unit-xs">개</span></div>
+                            </div>
+                            <div class="acc-row">
+                                <div class="acc-info"><span class="acc-name">메지폼 (발포)</span><span class="acc-sub">9m²당
+                                        1통</span></div>
+                                <div class="acc-val-group"><span class="acc-val" id="resFoam">0</span><span
+                                        class="unit-xs">통</span></div>
+                            </div>
+                            <div class="acc-row">
+                                <div class="acc-info"><span class="acc-name">스텐 피스 (#38)</span><span
+                                        class="acc-sub">500개/박스</span></div>
+                                <div class="acc-val-group"><span class="acc-val" id="resScrew">0</span><span
+                                        class="unit-xs">박스</span></div>
+                            </div>
+                        </div>
+
+                        <div class="final-est-card">
+                            <div class="est-head">최종 견적 (Estimate)</div>
+                            <div class="est-row"><span>데크 합계</span><span id="costDeck" class="count-up">0</span></div>
+                            <div class="est-row"><span>부자재 합계</span><span id="costAcc" class="count-up">0</span></div>
+                            <div class="divider-dashed"></div>
+                            <div class="est-row sub"><span>공급가액</span><span id="costSupply">0</span></div>
+                            <div class="est-row sub"><span>부가세 (VAT 10%)</span><span id="costVat">0</span></div>
+                            <div class="est-total"><span>총 합계</span><span class="total-val">₩<span id="costTotal"
+                                        class="count-up">0</span></span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Floating Actions -->
+        <div class="floating-actions">
+            <button id="btnSave" class="fab secondary tooltip" data-tip="현장 저장">💾</button>
+            <button id="btnLoad" class="fab secondary tooltip" data-tip="불러오기">📂</button>
+            <button id="btnPrint" class="fab primary tooltip" data-tip="인쇄/PDF">🖨️</button>
+        </div>
+
+    </main>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
